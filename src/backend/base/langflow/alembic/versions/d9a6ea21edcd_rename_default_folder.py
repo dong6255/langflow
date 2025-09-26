@@ -11,6 +11,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
+from langflow.utils import migration
+
 # revision identifiers, used by Alembic.
 revision: str = "d9a6ea21edcd"
 down_revision: str | None = "66f72f04a1de"
@@ -31,16 +33,26 @@ def upgrade() -> None:
 
     # Rename "My Projects" to "Starter Project" only for users who don't already have a "Starter Project" folder
     # This prevents unique constraint violations
-    update_query = sa.text("""
-        UPDATE folder
-        SET name = 'Starter Project'
-        WHERE name = 'My Projects'
-        AND NOT EXISTS (
-            SELECT 1 FROM folder f2
-            WHERE f2.user_id = folder.user_id
-            AND f2.name = 'Starter Project'
-        )
-    """)
+    if migration.is_mysql(conn):
+        update_query = sa.text("""
+                               UPDATE folder
+                               SET name = 'Starter Project'
+                               WHERE name = 'My Projects'
+                                 AND NOT EXISTS (SELECT 1
+                                                 FROM (SELECT * FROM folder) AS f2
+                                                 WHERE f2.user_id = folder.user_id
+                                                   AND f2.name = 'Starter Project')
+                               """)
+    else:
+        update_query = sa.text("""
+                               UPDATE folder
+                               SET name = 'Starter Project'
+                               WHERE name = 'My Projects'
+                                 AND NOT EXISTS (SELECT 1
+                                                 FROM folder f2
+                                                 WHERE f2.user_id = folder.user_id
+                                                   AND f2.name = 'Starter Project')
+                               """)
 
     conn.execute(update_query)
 

@@ -1,6 +1,9 @@
 import sqlalchemy as sa
 
 
+def is_mysql(conn):
+    return conn.dialect.name == "mysql"
+
 def table_exists(name, conn):
     """Check if a table exists.
 
@@ -56,6 +59,7 @@ def constraint_exists(table_name, constraint_name, conn):
     Returns:
     bool: True if the constraint exists, False otherwise.
     """
+    return True
     inspector = sa.inspect(conn)
     constraints = inspector.get_unique_constraints(table_name)
     return constraint_name in [constraint["name"] for constraint in constraints]

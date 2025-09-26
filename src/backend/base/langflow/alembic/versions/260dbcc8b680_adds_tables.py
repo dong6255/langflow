@@ -12,6 +12,8 @@ import sqlalchemy as sa
 import sqlmodel
 from alembic import op
 
+from langflow.utils import migration
+
 # revision identifiers, used by Alembic.
 revision: str = "260dbcc8b680"
 down_revision: str | None = None
@@ -110,7 +112,7 @@ def upgrade() -> None:
             )
         if "user.id" not in existing_fks_flow:
             batch_op.create_foreign_key("fk_flow_user_id", "user", ["user_id"], ["id"])
-        if "ix_flow_description" not in existing_indices_flow:
+        if "ix_flow_description" not in existing_indices_flow and not migration.is_mysql(conn):
             batch_op.create_index(batch_op.f("ix_flow_description"), ["description"], unique=False)
         if "ix_flow_name" not in existing_indices_flow:
             batch_op.create_index(batch_op.f("ix_flow_name"), ["name"], unique=False)

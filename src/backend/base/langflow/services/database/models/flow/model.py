@@ -1,5 +1,5 @@
 # Path: src/backend/langflow/services/database/models/flow/model.py
-
+import os
 import re
 from datetime import datetime, timezone
 from enum import Enum
@@ -9,6 +9,8 @@ from uuid import UUID, uuid4
 import emoji
 from emoji import purely_emoji
 from fastapi import HTTPException, status
+
+from langflow.utils import migration
 from lfx.log.logger import logger
 from pydantic import BaseModel, ValidationInfo, field_serializer, field_validator
 from sqlalchemy import Enum as SQLEnum
@@ -28,13 +30,14 @@ class AccessTypeEnum(str, Enum):
     PRIVATE = "PRIVATE"
     PUBLIC = "PUBLIC"
 
+IS_MYSQL = "mysql" in os.environ.get("DATABASE_URL", "").lower()
 
 class FlowBase(SQLModel):
     # Supresses warnings during migrations
     __mapper_args__ = {"confirm_deleted_rows": False}
 
     name: str = Field(index=True)
-    description: str | None = Field(default=None, sa_column=Column(Text, index=True, nullable=True))
+    description: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     icon: str | None = Field(default=None, nullable=True)
     icon_bg_color: str | None = Field(default=None, nullable=True)
     gradient: str | None = Field(default=None, nullable=True)
